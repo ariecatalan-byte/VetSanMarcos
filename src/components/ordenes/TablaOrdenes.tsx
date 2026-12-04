@@ -14,7 +14,7 @@ interface Props {
 /** Tabla responsiva de órdenes (la más reciente primero). Reutilizada por Órdenes, Historial de compras y Mis compras. */
 export function TablaOrdenes({ ordenes, rutaDetalle, mensajeVacio = "Aún no hay órdenes registradas." }: Props) {
   if (ordenes.length === 0) return <Alerta tipo="light" className="border">{mensajeVacio}</Alerta>;
-  const ordenadas = [...ordenes].sort((a, b) => b.numero - a.numero);
+  const ordenadas = [...ordenes].sort((a, b) => b.numero.localeCompare(a.numero));
   return (
     <div className="table-responsive">
       <table className="table table-hover align-middle bg-white">

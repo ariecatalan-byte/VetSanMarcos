@@ -1,7 +1,7 @@
 /**
  * pages/tienda/Perfil.tsx — Perfil personal (TODOS los roles) + HISTORIAL del cliente.
  * Permite consultar y editar los datos personales (PUT /usuarios/me). Muestra el rol pero no permite
- * modificarlo. El historial se pide al backend (GET /ordenes/mis): solo trae las operaciones del
+ * modificarlo. El historial se pide al backend (GET /boletas/mis): solo trae las operaciones del
  * usuario autenticado y se conserva aunque cierre sesión o cambie de dispositivo.
  */
 import { ordenesApi } from "../../api/ordenes";

@@ -1,7 +1,7 @@
 /**
  * pages/tienda/Checkout.tsx — Paso de pago.
  * El cliente (con sesión iniciada) indica sus datos y dirección de entrega, que se
- * rellenan desde su perfil. La compra se registra en la base de datos (POST /ordenes)
+ * rellenan desde su perfil. La compra se registra en la base de datos (POST /boletas)
  * asociada al usuario autenticado; el servidor recalcula precios y valida el stock. El pago es una SIMULACIÓN:
  * un select permite elegir si el pago resulta aprobado o rechazado, para
  * poder demostrar las dos vistas del flujo (compra exitosa / pago con error).

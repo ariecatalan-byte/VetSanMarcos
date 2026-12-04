@@ -16,7 +16,7 @@ const TITULO: Record<EstadoOrden, string> = {
   rechazada: "",
 };
 
-/** Vista de boleta de una compra del usuario (pagada, enviada, entregada o cancelada). Los datos vienen de GET /ordenes/{id}. */
+/** Vista de boleta de una compra del usuario (pagada, enviada, entregada o cancelada). Los datos vienen de GET /boletas/{id}. */
 export function CompraExitosa() {
   const { id } = useParams<{ id: string }>();
   const { datos: orden, cargando, error, recargar } = useCarga(() => ordenesApi.obtener(id ?? ""), [id]);

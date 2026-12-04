@@ -1,13 +1,17 @@
-import type { NuevoUsuario, Usuario } from "../types";
+import type { NuevoUsuario } from "../types";
 import type { DatosPerfil } from "../context/AuthContext";
 import { http } from "./cliente";
+import { adaptarUsuario, aUsuarioBackend } from "./mapeadores";
+
+const listarAdaptado = async (ruta: string) =>
+  (await http.get<unknown[]>(ruta)).map(adaptarUsuario);
 
 export const usuariosApi = {
-  listar: () => http.get<Usuario[]>("/usuarios"),
-  obtener: (id: string) => http.get<Usuario>(`/usuarios/${id}`),
-  crear: (d: NuevoUsuario) => http.post<Usuario>("/usuarios", d),
-  actualizar: (id: string, d: Partial<NuevoUsuario>) => http.put<Usuario>(`/usuarios/${id}`, d),
+  listar: () => listarAdaptado("/usuarios"),
+  obtener: async (id: string) => adaptarUsuario(await http.get<unknown>(`/usuarios/${id}`)),
+  crear: async (d: NuevoUsuario) => adaptarUsuario(await http.post<unknown>("/usuarios", aUsuarioBackend(d))),
+  actualizar: async (id: string, d: Partial<NuevoUsuario>) => adaptarUsuario(await http.put<unknown>(`/usuarios/${id}`, aUsuarioBackend(d))),
   eliminar: (id: string) => http.delete(`/usuarios/${id}`),
-  desbloquear: (id: string) => http.patch<Usuario>(`/usuarios/${id}/desbloquear`),
-  actualizarPerfil: (d: DatosPerfil) => http.put<Usuario>("/usuarios/me", d),
+  desbloquear: async (id: string) => adaptarUsuario(await http.patch<unknown>(`/usuarios/${id}/unlock`)),
+  actualizarPerfil: async (d: DatosPerfil) => adaptarUsuario(await http.put<unknown>("/usuarios/me", aUsuarioBackend(d))),
 };

@@ -96,7 +96,7 @@ export type EstadoOrden = "pagada" | "enviada" | "entregada" | "cancelada" | "re
 
 export interface Orden {
   id: string;
-  numero: number; // número visible de boleta
+  numero: string; // número visible de boleta
   fecha: string; // ISO
   estado: EstadoOrden;
   usuarioId: string; // toda compra pertenece a un usuario autenticado

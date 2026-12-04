@@ -1,5 +1,6 @@
-import type { DatosCliente, DireccionEntrega, EstadoOrden, Orden, PeriodoReporte, ReporteResumen } from "../types";
+import type { DatosCliente, DireccionEntrega, EstadoOrden, Orden, PeriodoReporte } from "../types";
 import { http } from "./cliente";
+import { adaptarBoleta, adaptarReporte } from "./mapeadores";
 
 export interface SolicitudOrden {
   /** Solo id y cantidad: el servidor calcula precios y totales. */
@@ -11,13 +12,19 @@ export interface SolicitudOrden {
 }
 
 export const ordenesApi = {
-  crear: (d: SolicitudOrden) => http.post<Orden>("/ordenes", d),
-  mias: () => http.get<Orden[]>("/ordenes/mis"),
-  todas: (usuarioId?: string) => http.get<Orden[]>(usuarioId ? `/ordenes?usuarioId=${encodeURIComponent(usuarioId)}` : "/ordenes"),
-  obtener: (id: string) => http.get<Orden>(`/ordenes/${id}`),
-  cambiarEstado: (id: string, estado: EstadoOrden) => http.patch<Orden>(`/ordenes/${id}/estado`, { estado }),
+  crear: async (d: SolicitudOrden) => adaptarBoleta(await http.post<unknown>("/boletas", {
+    items: d.lineas.map((linea) => ({ productoId: Number(linea.idProducto), cantidad: linea.cantidad })),
+    direccionEnvio: [d.entrega.calle, d.entrega.departamento, d.entrega.comuna, d.entrega.region, d.entrega.indicaciones]
+      .filter(Boolean).join(", "),
+    metodoPago: "SIMULADO",
+    pagoAprobado: d.pagoAprobado,
+  })) as Orden,
+  mias: async () => (await http.get<unknown[]>("/boletas/mis")).map(adaptarBoleta) as Orden[],
+  todas: async (usuarioId?: string) => (await http.get<unknown[]>(usuarioId ? `/boletas?usuarioId=${encodeURIComponent(usuarioId)}` : "/boletas")).map(adaptarBoleta) as Orden[],
+  obtener: async (id: string) => adaptarBoleta(await http.get<unknown>(`/boletas/${id}`)) as Orden,
+  cambiarEstado: async (id: string, estado: EstadoOrden) => adaptarBoleta(await http.patch<unknown>(`/boletas/${id}/estado`, { estado: estado.toUpperCase() })) as Orden,
 };
 
 export const reportesApi = {
-  resumen: (periodo: PeriodoReporte) => http.get<ReporteResumen>(`/reportes/resumen?periodo=${periodo}`),
+  resumen: async (periodo: PeriodoReporte) => adaptarReporte(await http.get<unknown>(`/reportes/resumen?periodo=${periodo}`)),
 };

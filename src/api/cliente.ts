@@ -36,6 +36,7 @@ export interface SesionApi {
 
 interface CuerpoError {
   mensaje?: string;
+  error?: string;
   errores?: Record<string, string>;
 }
 
@@ -64,7 +65,7 @@ function convertirError(error: unknown): ApiError {
 
   const status = error.response?.status ?? 0;
   const cuerpo = error.response?.data;
-  const mensaje = cuerpo?.mensaje
+  const mensaje = cuerpo?.mensaje ?? cuerpo?.error
     ?? (status === 0
       ? "No se pudo conectar con el servidor. Verifica que el backend esté en ejecución e inténtalo nuevamente."
       : `Error ${status} del servidor.`);
