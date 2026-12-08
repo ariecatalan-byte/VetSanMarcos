@@ -4,7 +4,28 @@
 Las pruebas automatizadas del backend (`mvn test`) cubren los casos marcados con 🤖 y se documentan en
 `VetSanMarcos_BACKEND/docs/PRUEBAS_INTEGRACION.md`.
 
-> Completar la columna **Resultado** (✅ / ❌) y pegar evidencia (captura o log) al ejecutar cada caso.
+> Resultados verificables añadidos el 7 de diciembre de 2026. Los casos marcados como pendientes requieren ejecución manual adicional.
+
+## Resultado ejecutado el 7-12-2026
+
+| Caso | Resultado | Evidencia ejecutada |
+|---|---|---|
+| Conexión frontend-backend-MySQL | ✅ | Catálogo público respondió con 12 productos desde MySQL. |
+| Login administrador | ✅ | `admin@duoc.cl` inició sesión y devolvió rol `ADMIN`, `accessToken` y vigencia. |
+| Login cliente | ✅ | `cliente@duoc.cl` inició sesión y devolvió rol `CLIENTE`. |
+| Login vendedor | ✅ | `vendedor@duoc.cl` inició sesión y devolvió rol `VENDEDOR`. |
+| Login incorrecto | ✅ | Usuario inexistente recibió `401` con credenciales inválidas. |
+| Sin token | ✅ | `/auth/me` rechazó la solicitud sin JWT con `401`. |
+| Cliente intenta crear producto | ✅ | Recibió `403 Forbidden`. |
+| Vendedor modifica stock | ✅ | Patch de stock recibió `200` y persistió el nuevo stock. |
+| CRUD productos admin | ✅ | Crear `201`, editar `200`, cambiar stock `200` y desactivar temporal; producto de prueba eliminado. |
+| Compra aprobada | ✅ | Stock cambió de 45 a 44 y se creó boleta `PAGADA` 1. |
+| Historial | ✅ | El cliente obtuvo una boleta en `/boletas/mis`. |
+| Cancelación | ✅ | Boleta pasó a `CANCELADA` y stock volvió de 44 a 45. |
+| Recarga de sesión React | ✅ | F5 en `/admin` restauró al administrador y mostró el Dashboard. |
+| Pruebas unitarias backend | ✅ | 3 pruebas, 0 fallos, 0 errores, 0 omitidas. |
+
+Los casos de bloqueo por intentos, pago rechazado, aislamiento con dos clientes, cierre de sesión, expiración y reportes requieren ejecución manual separada.
 
 | # | Caso | Pasos | Resultado esperado | Resultado | Evidencia |
 |---|---|---|---|---|---|
