@@ -2,8 +2,8 @@
  * Cliente HTTP único de la aplicación. Centraliza las solicitudes Axios, el JWT,
  * la renovación de sesión y la conversión de errores de la API.
  *
- * El access token vive en memoria. El refresh token solo lo conoce el backend y
- * viaja en una cookie HttpOnly, SameSite=Strict.
+ * El access token se conserva en localStorage. El refresh token solo lo conoce
+ * el backend y viaja en una cookie HttpOnly, SameSite=Strict.
  */
 import axios from "axios";
 import { API_URL } from "../config";
@@ -12,7 +12,6 @@ import type { Resultado } from "../types";
 const cliente = axios.create({
   baseURL: API_URL,
   headers: { Accept: "application/json" },
-  withCredentials: true,
 });
 
 export class ApiError extends Error {
@@ -40,16 +39,21 @@ interface CuerpoError {
   errores?: Record<string, string>;
 }
 
-let accessToken: string | null = null;
+const CLAVE_TOKEN = "vetsanmarcos:accessToken";
+let accessToken: string | null = localStorage.getItem(CLAVE_TOKEN);
 let alExpirarSesion: (() => void) | null = null;
-let renovacionEnCurso: Promise<boolean> | null = null;
 
 export const tokensSesion = {
   guardar(sesion: Pick<SesionApi, "accessToken">) {
     accessToken = sesion.accessToken;
+    localStorage.setItem(CLAVE_TOKEN, accessToken);
   },
   limpiar() {
     accessToken = null;
+    localStorage.removeItem(CLAVE_TOKEN);
+  },
+  tieneToken() {
+    return accessToken !== null;
   },
 };
 
@@ -95,45 +99,14 @@ async function ejecutar<T>(ruta: string, { metodo = "GET", cuerpo, auth = true }
   }
 }
 
-/** Renueva el access token mediante la cookie HttpOnly; comparte renovaciones simultáneas. */
-export function renovarSesion(): Promise<boolean> {
-  if (renovacionEnCurso) return renovacionEnCurso;
-
-  renovacionEnCurso = (async () => {
-    try {
-      const { data } = await cliente.post<SesionApi>("/auth/refresh", {});
-      tokensSesion.guardar(data);
-      return true;
-    } catch (error) {
-      const apiError = convertirError(error);
-      if (apiError.status === 401) tokensSesion.limpiar();
-      return false;
-    } finally {
-      renovacionEnCurso = null;
-    }
-  })();
-  return renovacionEnCurso;
-}
-
 export async function solicitar<T>(ruta: string, opciones: Opciones = {}): Promise<T> {
   try {
     return await ejecutar<T>(ruta, opciones);
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401 || opciones.auth === false) {
-      throw error;
-    }
-
-    if (!(await renovarSesion())) {
+    if (error instanceof ApiError && error.status === 401 && opciones.auth !== false) {
       alExpirarSesion?.();
-      throw error;
     }
-
-    try {
-      return await ejecutar<T>(ruta, opciones);
-    } catch (reintento) {
-      if (reintento instanceof ApiError && reintento.status === 401) alExpirarSesion?.();
-      throw reintento;
-    }
+    throw error;
   }
 }
 

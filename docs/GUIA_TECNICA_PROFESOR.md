@@ -6,7 +6,7 @@ Vet San Marcos es una tienda veterinaria separada en dos proyectos:
 
 - Frontend: React 19, TypeScript y Vite.
 - Backend: Java 17 y Spring Boot 3.
-- Base de datos: MySQL mediante el perfil `mysql`.
+- Base de datos: MariaDB/MySQL de XAMPP, puerto `3306`.
 - Seguridad: Spring Security con JWT access y refresh token.
 - Documentacion: Springdoc/OpenAPI con Swagger UI.
 - Comunicacion: Axios desde React hacia la API REST.
@@ -15,10 +15,10 @@ URLs locales:
 
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:8080`
-- API REST: `http://localhost:8080/api/v1`
+- API REST: `http://localhost:8080/api`
 - Swagger: `http://localhost:8080/swagger-ui/index.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
-- MySQL/XAMPP: puerto `3306`, base `vetsanmarcos`
+- MariaDB/MySQL XAMPP: puerto `3306`, base `vetsanmarcos`
 
 ## 1. Controller, Service, Repository y DTO
 
@@ -33,7 +33,7 @@ Archivo principal de productos:
 Ejemplo:
 
 - `@RestController`: convierte respuestas Java/objetos a JSON.
-- `@RequestMapping("/api/v1/productos")`: define la ruta base.
+- `@RequestMapping("/api/productos")`: define la ruta base.
 - `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` y `@DeleteMapping`: definen operaciones REST.
 - `@PreAuthorize`: permite o rechaza segun rol.
 - `ResponseEntity`: permite devolver estado HTTP como 200, 201, 204, 403 o 404.
@@ -121,7 +121,7 @@ Los textos visibles de los endpoints estan en los controllers:
 
 Para probar:
 
-1. Ejecutar el login en `POST /api/v1/auth/login`.
+1. Ejecutar el login en `POST /api/auth/login`.
 2. Copiar `accessToken`.
 3. Pulsar Authorize en Swagger.
 4. Escribir `Bearer <accessToken>`.
@@ -143,7 +143,7 @@ server.port=8081
 Luego se deben cambiar las conexiones del frontend:
 
 - `VetSanMarcos/src/config.ts`
-- `VITE_API_URL=http://localhost:8081/api/v1` en el archivo `.env`
+- `VITE_API_URL=http://localhost:8081/api` en el archivo `.env`
 
 Tambien debe coincidir CORS:
 
@@ -164,18 +164,18 @@ Si cambias solo el puerto, actualiza frontend, CORS y URLs del navegador. Si cam
 Definicion base:
 
 - `ProductoController.java`
-- `@RequestMapping("/api/v1/productos")`
+- `@RequestMapping("/api/productos")`
 
 Operaciones:
 
 | Metodo | URL | Permiso | Funcion |
 |---|---|---|---|
-| GET | `/api/v1/productos` | Publico | Listar paginado |
-| GET | `/api/v1/productos/{id}` | Publico | Consultar detalle |
-| POST | `/api/v1/productos` | ADMIN | Crear |
-| PUT | `/api/v1/productos/{id}` | ADMIN | Actualizar |
-| PATCH | `/api/v1/productos/{id}/stock` | ADMIN o VENDEDOR | Cambiar stock |
-| DELETE | `/api/v1/productos/{id}` | ADMIN | Desactivar producto |
+| GET | `/api/productos` | Publico | Listar paginado |
+| GET | `/api/productos/{id}` | Publico | Consultar detalle |
+| POST | `/api/productos` | ADMIN | Crear |
+| PUT | `/api/productos/{id}` | ADMIN | Actualizar |
+| PATCH | `/api/productos/{id}/stock` | ADMIN o VENDEDOR | Cambiar stock |
+| DELETE | `/api/productos/{id}` | ADMIN | Desactivar producto |
 
 Filtros disponibles en GET:
 
@@ -188,10 +188,10 @@ Filtros disponibles en GET:
 Ejemplo:
 
 ```text
-http://localhost:8080/api/v1/productos?page=0&size=12
-http://localhost:8080/api/v1/productos/1
-http://localhost:8080/api/v1/productos?busqueda=perro
-http://localhost:8080/api/v1/productos?precioMax=20000
+http://localhost:8080/api/productos?page=0&size=12
+http://localhost:8080/api/productos/1
+http://localhost:8080/api/productos?busqueda=perro
+http://localhost:8080/api/productos?precioMax=20000
 ```
 
 Al cambiar la URL en el navegador:
@@ -273,19 +273,20 @@ Importante:
 
 Access token:
 
-- Se guarda en memoria JavaScript.
-- Variable module-level `accessToken` en `VetSanMarcos/src/api/cliente.ts`.
-- Se pierde al recargar o cerrar completamente la aplicacion.
+- Se guarda en `localStorage` con la clave `vetsanmarcos:accessToken`.
+- La variable `accessToken` de `VetSanMarcos/src/api/cliente.ts` lo carga al iniciar.
+- Se elimina al cerrar sesion; ante una respuesta 401 se intenta renovar con el refresh token.
 
-Se recupera al recargar mediante el refresh token.
+La sesion se restaura al recargar validando el access token existente; si ya expiro,
+se solicita uno nuevo con el refresh token.
 
 Refresh token:
 
-- Backend: tabla MySQL `refresh_tokens`.
+- Backend: tabla `refresh_tokens`.
 - Se guarda como hash SHA-256, no como texto plano.
 - Frontend: cookie HttpOnly llamada `refreshToken`.
 - Configuracion en `AuthController.crearSesion(...)`.
-- Politicas: `HttpOnly`, `SameSite=Strict` y `path=/api/v1/auth`.
+- Politicas: `HttpOnly`, `SameSite=Strict` y `path=/api/auth`.
 
 El frontend mantiene el usuario autenticado en:
 
@@ -295,7 +296,8 @@ El acceso a endpoints protegidos envia el access token en:
 
 - `VetSanMarcos/src/api/cliente.ts`
 
-El frontend no usa LocalStorage para usuarios, productos, compras ni stock.
+El frontend no usa `localStorage` para usuarios, productos, compras ni stock; solo
+guarda el access token JWT. El refresh token permanece protegido por `HttpOnly`.
 
 ## 8. Proteccion de rutas y endpoints
 
@@ -348,7 +350,7 @@ El frontend convierte errores en:
 
 Configuracion Axios:
 
-- `VetSanMarcos/src/config.ts`: URL base `http://localhost:8080/api/v1`.
+- `VetSanMarcos/src/config.ts`: URL base `http://localhost:8080/api`.
 - `VetSanMarcos/src/api/cliente.ts`: crea Axios, agrega JWT y renueva sesion.
 - `VetSanMarcos/src/api/catalogo.ts`: obtiene y modifica productos/categorias.
 - `VetSanMarcos/src/api/ordenes.ts`: crea y consulta boletas.
@@ -371,7 +373,7 @@ Compra:
 ```text
 Checkout.tsx
   -> ordenesApi.crear()
-  -> POST /api/v1/boletas
+  -> POST /api/boletas
   -> JWT + usuario autenticado
   -> BoletaController.crear()
   -> BoletaService.crear()
@@ -384,20 +386,24 @@ Checkout.tsx
 
 El frontend envia el ID y la cantidad. No envia el precio final como dato confiable. El backend obtiene el precio de la entidad `Producto` en MySQL y calcula el total.
 
-## 11. Configuracion MySQL
+## 11. Configuracion MariaDB/MySQL XAMPP
 
-Archivo activo:
+Archivo principal:
 
-- `application.properties`: `spring.profiles.active=mysql`
-- `application-mysql.properties`: URL, usuario, contrasena y dialecto.
+- `VetSanMarcos_BACKEND/pom.xml`: Spring Boot `3.5.0` y driver MariaDB.
+- `application.properties`: URL, usuario, contrasena y dialecto MariaDB.
+- `application-mysql.properties`: configuracion alternativa por variables de entorno.
 
 Conexion por defecto:
 
 ```text
-jdbc:mysql://localhost:3306/vetsanmarcos
+jdbc:mariadb://localhost:3306/vetsanmarcos
 usuario: root
 contraseña: vacia en XAMPP local
 ```
+
+Las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD` permiten adaptar la conexion
+al equipo donde se ejecute.
 
 Tablas principales:
 
@@ -473,7 +479,7 @@ Cambio `server.port` y despues actualizo `VITE_API_URL`, CORS y cualquier URL do
 
 ### ¿Donde estan los endpoints de productos?
 
-En `ProductoController.java`; la ruta base es `/api/v1/productos`.
+En `ProductoController.java`; la ruta base es `/api/productos`.
 
 ### ¿Donde estan los roles?
 
@@ -485,7 +491,7 @@ En `app.jwt.expiration-ms` y `app.jwt.refresh-expiration-ms`.
 
 ### ¿Donde se guarda la sesion?
 
-Access token en memoria React; refresh token en cookie HttpOnly y hash en MySQL.
+Access token en `localStorage`; refresh token en cookie HttpOnly y hash en MariaDB/MySQL.
 
 ### ¿Como se protege una ruta?
 

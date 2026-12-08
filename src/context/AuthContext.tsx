@@ -4,7 +4,7 @@
  * Contexto de SESIÓN conectado al backend. Expone a toda la app:
  *  - el usuario autenticado (y por lo tanto su rol),
  *  - login / registro / logout contra la API (JWT + refresh token),
- *  - access token en memoria y refresh token en cookie HttpOnly,
+ *  - access token en localStorage y refresh token en cookie HttpOnly,
  *  - aviso cuando la sesión expira y no se pudo renovar,
  *  - edición del perfil propio.
  * La gestión de usuarios del panel (listar, crear, editar...) usa api/usuarios.ts directamente.
@@ -13,14 +13,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NuevoUsuario, Resultado, Usuario } from "../types";
 import { authApi } from "../api/auth";
-import { mensajeDeError, registrarAlExpirarSesion, renovarSesion, tokensSesion } from "../api/cliente";
+import { mensajeDeError, registrarAlExpirarSesion, tokensSesion } from "../api/cliente";
 import { usuariosApi } from "../api/usuarios";
 
 export type DatosPerfil = Omit<NuevoUsuario, "rol" | "password">;
 
 interface AuthValor {
   usuario: Usuario | null;
-  /** true mientras se restaura la sesión desde la cookie HttpOnly. */
+  /** true mientras se restaura la sesión desde el token guardado o la cookie HttpOnly. */
   cargandoSesion: boolean;
   /** true si la sesión terminó porque el token expiró y no se pudo renovar. */
   sesionExpirada: boolean;
@@ -37,7 +37,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [cargandoSesion, setCargandoSesion] = useState(true);
   const [sesionExpirada, setSesionExpirada] = useState(false);
 
-  // Si la API ya no puede renovar el token (refresh vencido o revocado), se limpia la sesión y se avisa.
+  // Si el token guardado ya no es válido, se limpia la sesión y se avisa.
   useEffect(() => {
     registrarAlExpirarSesion(() => {
       tokensSesion.limpiar();
@@ -47,10 +47,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let vigente = true;
     void (async () => {
       try {
-        if (await renovarSesion()) {
-          const actual = await authApi.yo();
-          if (vigente) setUsuario(actual);
-        }
+        if (!tokensSesion.tieneToken()) return;
+        const actual = await authApi.yo();
+        if (vigente) setUsuario(actual);
       } catch {
         if (vigente) {
           tokensSesion.limpiar();

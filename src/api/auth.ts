@@ -28,7 +28,6 @@ export const aCuerpoUsuario = (d: Partial<NuevoUsuario>) => ({ ...d });
 export const authApi = {
   login: async (correo: string, password: string) => adaptarSesion(await http.post<RespuestaSesion>("/auth/login", { email: correo, password }, false)),
   registro: async (datos: NuevoUsuario) => adaptarSesion(await http.post<RespuestaSesion>("/auth/register", aUsuarioBackend(datos), false)),
-  refrescar: async () => adaptarSesion(await http.post<RespuestaSesion>("/auth/refresh", {}, false)),
   cerrarSesion: () => http.post<void>("/auth/logout", undefined, false),
   yo: async () => adaptarUsuario(await http.get<Usuario>("/auth/me")),
 };
