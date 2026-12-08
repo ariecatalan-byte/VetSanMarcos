@@ -25,7 +25,27 @@ Las pruebas automatizadas del backend (`mvn test`) cubren los casos marcados con
 | Recarga de sesión React | ✅ | F5 en `/admin` restauró al administrador y mostró el Dashboard. |
 | Pruebas unitarias backend | ✅ | 3 pruebas, 0 fallos, 0 errores, 0 omitidas. |
 
-Los casos de bloqueo por intentos, pago rechazado, aislamiento con dos clientes, cierre de sesión, expiración y reportes requieren ejecución manual separada.
+La ejecución descrita arriba se amplía con las pruebas complementarias fechadas el 8 de diciembre.
+
+### Ejecución complementaria del 8 de diciembre de 2026
+
+| Prueba | Resultado | Evidencia |
+|---|---|---|
+| CRUD y persistencia MySQL | ✅ | En un esquema MySQL temporal aislado se crearon/editaron productos y usuarios, se actualizó stock y se creó/editó/eliminó una categoría. Los registros de producto, categoría y compra sobrevivieron al reinicio del backend. El esquema temporal se eliminó al terminar. |
+| Compra completa desde React | ✅ | Frontend conectado al esquema MySQL temporal: login de cliente, catálogo, carrito y checkout aprobado. La boleta quedó pagada por `$1.554`; tras reiniciar el backend seguía en el historial y el stock era 5. |
+| Validación de precios | ✅ | Producto de prueba a `$777`; la interfaz pidió 2 unidades y el backend calculó `$1.554`. Crear un producto con precio 0 fue rechazado con HTTP 400. |
+| Sesión y protección de rutas en React | ✅ | En el frontend de desarrollo: login de ADMIN, recarga y restauración en `/admin`; sin sesión se redirigió a `/login`; CLIENTE recibió “Acceso denegado” al abrir `/admin`. |
+| Permisos de VENDEDOR en React | ✅ | Puede acceder a productos; la interfaz deniega usuarios, órdenes y reportes. |
+| Bloqueo y desbloqueo | ✅ | En MySQL temporal, tres contraseñas incorrectas dieron 401 y bloquearon la cuenta; ADMIN la desbloqueó y pudo iniciar sesión nuevamente. |
+| Expiración y renovación JWT | ✅ | Access token temporal de 5 s expiró y recibió 401; el refresh rotó la cookie y el nuevo token autorizó. Logout revocó el refresh. |
+| Pago rechazado y aislamiento | ✅ | El rechazo quedó en el historial sin descontar stock; un segundo cliente recibió 403 al consultar una boleta ajena. Cancelar una compra aprobada restauró stock. |
+| Catálogo responsivo | ✅ | Revisado en Chrome a 390×844, 768×1024 y 1440×900. No se encontró desbordamiento horizontal. Capturas en [`docs/evidencias/`](evidencias/). |
+| Swagger y CORS | ✅ | Swagger respondió HTTP 200. El preflight desde `http://localhost:5173` permitió el origen, los métodos REST y credenciales. |
+| Validación automatizada | ✅ | `mvnw test`: 3 pruebas, 0 fallos. `npm run build`: TypeScript y Vite completados. |
+
+La compra de interfaz se ejecutó en una instancia frontend y un esquema MySQL temporales; el navegador de prueba permitió el acceso entre esos puertos alternativos. CORS se comprobó por separado para el origen normal del proyecto (`http://localhost:5173`). No se modificaron productos ni compras de la base MySQL habitual.
+
+No se ejecutaron los casos que requieren apagar el backend, ni se hizo una compra de prueba contra el esquema MySQL habitual. Los CRUD y la compra completa sí se ejercitaron contra MySQL en un esquema aislado que se eliminó al finalizar.
 
 | # | Caso | Pasos | Resultado esperado | Resultado | Evidencia |
 |---|---|---|---|---|---|

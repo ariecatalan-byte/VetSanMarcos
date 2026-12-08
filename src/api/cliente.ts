@@ -101,7 +101,7 @@ export function renovarSesion(): Promise<boolean> {
 
   renovacionEnCurso = (async () => {
     try {
-      const { data } = await cliente.post<SesionApi>("/auth/refresh");
+      const { data } = await cliente.post<SesionApi>("/auth/refresh", {});
       tokensSesion.guardar(data);
       return true;
     } catch (error) {
