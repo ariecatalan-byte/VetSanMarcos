@@ -23,8 +23,9 @@ Las pruebas automatizadas del backend (`mvn test`) cubren los casos marcados con
 | Historial | ✅ | El cliente obtuvo sus boletas desde `GET /api/v1/compras/mis`. |
 | Cancelación | ✅ | Boleta pasó a `CANCELADA` y stock volvió de 44 a 45. |
 | Recarga de sesión React | ✅ | F5 en `/admin` restauró al administrador y mostró el Dashboard. |
-| Pruebas Jasmine/Karma | ✅ | `npm test`: 5 pruebas aprobadas de alertas, filtros y almacenamiento del carrito. |
-| Pruebas unitarias backend | ✅ | 3 pruebas, 0 fallos, 0 errores, 0 omitidas. |
+| Pruebas Jasmine/Karma | ✅ | `npm test`: 7 pruebas aprobadas de alertas, filtros, carrito y mapeo de roles/productos. |
+| Creación de producto con ADMIN | ✅ | Prueba MockMvc con login real: `POST /api/v1/productos` devuelve 201 para ADMIN y 403 para CLIENTE. |
+| Pruebas backend | ✅ | `mvnw test`: 6 pruebas (3 unitarias y 3 de integración), 0 fallos. |
 
 La ejecución descrita arriba se amplía con las pruebas complementarias fechadas el 8 de diciembre.
 
@@ -42,7 +43,7 @@ La ejecución descrita arriba se amplía con las pruebas complementarias fechada
 | Pago rechazado y aislamiento | ✅ | El rechazo quedó en el historial sin descontar stock; un segundo cliente recibió 403 al consultar una boleta ajena. Cancelar una compra aprobada restauró stock. |
 | Catálogo responsivo | ✅ | Revisado en Chrome a 390×844, 768×1024 y 1440×900. No se encontró desbordamiento horizontal. Capturas en [`docs/evidencias/`](evidencias/). |
 | Swagger y CORS | ✅ | Swagger respondió HTTP 200. El preflight desde `http://localhost:5173` permitió el origen, los métodos REST y credenciales. |
-| Validación automatizada | ✅ | `mvnw test`: 3 pruebas; `npm test`: 5 pruebas; `npm run build`: TypeScript y Vite completados. |
+| Validación automatizada | ✅ | `mvnw test`: 6 pruebas; `npm test`: 7 pruebas; `npm run build`: TypeScript y Vite completados. |
 
 La compra de interfaz se ejecutó en una instancia frontend y un esquema MySQL temporales; el navegador de prueba permitió el acceso entre esos puertos alternativos. CORS se comprobó por separado para el origen normal del proyecto (`http://localhost:5173`). No se modificaron productos ni compras de la base MySQL habitual.
 

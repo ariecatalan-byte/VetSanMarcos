@@ -65,7 +65,7 @@ src/
 
 ## Pruebas
 
-`npm test` ejecuta Jasmine mediante Karma y cubre renderizado, props, eventos, estado de filtros y persistencia del carrito. Ver [`docs/COBERTURA_TESTING.md`](docs/COBERTURA_TESTING.md) y [`docs/PRUEBAS_INTEGRACION.md`](docs/PRUEBAS_INTEGRACION.md) para resultados y pruebas frontend ⇄ backend ⇄ BD.
+`npm test` ejecuta Jasmine mediante Karma y cubre renderizado, props, eventos, estado de filtros, persistencia del carrito y mapeo de roles/productos de la API. Ver [`docs/COBERTURA_TESTING.md`](docs/COBERTURA_TESTING.md) y [`docs/PRUEBAS_INTEGRACION.md`](docs/PRUEBAS_INTEGRACION.md) para resultados y pruebas frontend ⇄ backend ⇄ BD.
 
 ## Relación con la base HTML del anexo
 

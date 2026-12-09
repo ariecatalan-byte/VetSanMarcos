@@ -397,6 +397,7 @@ Archivo principal:
 
 - `VetSanMarcos_BACKEND/pom.xml`: Spring Boot `3.5.0` y driver MariaDB.
 - `application.properties`: URL, usuario, contrasena y dialecto MariaDB.
+- Flyway aplica el esquema inicial desde `src/main/resources/db/migration/`; `ddl-auto=update` se mantiene para compatibilidad con esquemas locales existentes.
 - `application-mysql.properties`: configuracion alternativa por variables de entorno.
 
 Conexion por defecto:
