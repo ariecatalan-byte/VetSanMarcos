@@ -20,9 +20,10 @@ Las pruebas automatizadas del backend (`mvn test`) cubren los casos marcados con
 | Vendedor modifica stock | ✅ | Patch de stock recibió `200` y persistió el nuevo stock. |
 | CRUD productos admin | ✅ | Crear `201`, editar `200`, cambiar stock `200` y desactivar temporal; producto de prueba eliminado. |
 | Compra aprobada | ✅ | Stock cambió de 45 a 44 y se creó boleta `PAGADA` 1. |
-| Historial | ✅ | El cliente obtuvo una boleta en `/boletas/mis`. |
+| Historial | ✅ | El cliente obtuvo sus boletas desde `GET /api/v1/compras/mis`. |
 | Cancelación | ✅ | Boleta pasó a `CANCELADA` y stock volvió de 44 a 45. |
 | Recarga de sesión React | ✅ | F5 en `/admin` restauró al administrador y mostró el Dashboard. |
+| Pruebas Jasmine/Karma | ✅ | `npm test`: 5 pruebas aprobadas de alertas, filtros y almacenamiento del carrito. |
 | Pruebas unitarias backend | ✅ | 3 pruebas, 0 fallos, 0 errores, 0 omitidas. |
 
 La ejecución descrita arriba se amplía con las pruebas complementarias fechadas el 8 de diciembre.
@@ -41,7 +42,7 @@ La ejecución descrita arriba se amplía con las pruebas complementarias fechada
 | Pago rechazado y aislamiento | ✅ | El rechazo quedó en el historial sin descontar stock; un segundo cliente recibió 403 al consultar una boleta ajena. Cancelar una compra aprobada restauró stock. |
 | Catálogo responsivo | ✅ | Revisado en Chrome a 390×844, 768×1024 y 1440×900. No se encontró desbordamiento horizontal. Capturas en [`docs/evidencias/`](evidencias/). |
 | Swagger y CORS | ✅ | Swagger respondió HTTP 200. El preflight desde `http://localhost:5173` permitió el origen, los métodos REST y credenciales. |
-| Validación automatizada | ✅ | `mvnw test`: 3 pruebas, 0 fallos. `npm run build`: TypeScript y Vite completados. |
+| Validación automatizada | ✅ | `mvnw test`: 3 pruebas; `npm test`: 5 pruebas; `npm run build`: TypeScript y Vite completados. |
 
 La compra de interfaz se ejecutó en una instancia frontend y un esquema MySQL temporales; el navegador de prueba permitió el acceso entre esos puertos alternativos. CORS se comprobó por separado para el origen normal del proyecto (`http://localhost:5173`). No se modificaron productos ni compras de la base MySQL habitual.
 
@@ -61,7 +62,7 @@ No se ejecutaron los casos que requieren apagar el backend, ni se hizo una compr
 | 10 | CRUD productos (admin) | Crear, editar, eliminar un producto | Cambios visibles en la tienda y persisten al recargar | | |
 | 11 | CRUD categorías | Crear/editar/eliminar; intentar borrar una con productos | Mensaje de error 409 al borrar con productos | | |
 | 12 | CRUD usuarios | Crear, editar rol, eliminar (con y sin compras) | Con compras queda "Desactivada" | | |
-| 13 | Persistencia de sesión segura | Iniciar sesión y recargar (F5) | La sesión se restaura desde el JWT en `localStorage`; el carrito temporal queda vacío | | |
+| 13 | Persistencia de sesión segura | Iniciar sesión y recargar (F5) | La sesión se restaura desde el JWT en `localStorage`; el carrito recupera sus IDs y cantidades | | |
 | 14 | Cierre de sesión | Cerrar sesión | Vuelve a invitado; `/perfil` redirige a login; el JWT se elimina de `localStorage` | | |
 | 15 | Expiración | Con `JWT_ACCESS_MS=20000` esperar y navegar | El token se renueva solo; con refresh vencido pide login | | |
 | 16 | Compra completa | Agregar al carrito → Checkout → Pagar (aprobado) | Boleta N°, stock descontado en BD | | |

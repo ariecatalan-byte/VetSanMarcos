@@ -12,6 +12,7 @@ import type { Resultado } from "../types";
 const cliente = axios.create({
   baseURL: API_URL,
   headers: { Accept: "application/json" },
+  withCredentials: true,
 });
 
 export class ApiError extends Error {
@@ -42,6 +43,7 @@ interface CuerpoError {
 const CLAVE_TOKEN = "vetsanmarcos:accessToken";
 let accessToken: string | null = localStorage.getItem(CLAVE_TOKEN);
 let alExpirarSesion: (() => void) | null = null;
+let renovacionEnCurso: Promise<boolean> | null = null;
 
 export const tokensSesion = {
   guardar(sesion: Pick<SesionApi, "accessToken">) {
@@ -60,6 +62,24 @@ export const tokensSesion = {
 /** El AuthContext registra aquí qué hacer cuando la sesión ya no se puede renovar. */
 export function registrarAlExpirarSesion(fn: (() => void) | null) {
   alExpirarSesion = fn;
+}
+
+export function renovarSesion(): Promise<boolean> {
+  if (renovacionEnCurso) return renovacionEnCurso;
+
+  renovacionEnCurso = (async () => {
+    try {
+      const { data } = await cliente.post<SesionApi>("/auth/refresh", {});
+      tokensSesion.guardar(data);
+      return true;
+    } catch (error) {
+      if (convertirError(error).status === 401) tokensSesion.limpiar();
+      return false;
+    } finally {
+      renovacionEnCurso = null;
+    }
+  })();
+  return renovacionEnCurso;
 }
 
 function convertirError(error: unknown): ApiError {
@@ -103,10 +123,24 @@ export async function solicitar<T>(ruta: string, opciones: Opciones = {}): Promi
   try {
     return await ejecutar<T>(ruta, opciones);
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401 && opciones.auth !== false) {
-      alExpirarSesion?.();
+    if (!(error instanceof ApiError) || error.status !== 401 || opciones.auth === false) {
+      throw error;
     }
-    throw error;
+
+    if (!(await renovarSesion())) {
+      alExpirarSesion?.();
+      throw error;
+    }
+
+    try {
+      return await ejecutar<T>(ruta, opciones);
+    } catch (reintento) {
+      if (reintento instanceof ApiError && reintento.status === 401) {
+        tokensSesion.limpiar();
+        alExpirarSesion?.();
+      }
+      throw reintento;
+    }
   }
 }
 

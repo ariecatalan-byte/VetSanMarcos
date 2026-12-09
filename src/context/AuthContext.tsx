@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { NuevoUsuario, Resultado, Usuario } from "../types";
 import { authApi } from "../api/auth";
-import { mensajeDeError, registrarAlExpirarSesion, tokensSesion } from "../api/cliente";
+import { mensajeDeError, registrarAlExpirarSesion, renovarSesion, tokensSesion } from "../api/cliente";
 import { usuariosApi } from "../api/usuarios";
 
 export type DatosPerfil = Omit<NuevoUsuario, "rol" | "password">;
@@ -47,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let vigente = true;
     void (async () => {
       try {
-        if (!tokensSesion.tieneToken()) return;
+        if (!tokensSesion.tieneToken() && !(await renovarSesion())) return;
         const actual = await authApi.yo();
         if (vigente) setUsuario(actual);
       } catch {

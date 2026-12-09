@@ -1,14 +1,15 @@
 /**
  * context/CarritoContext.tsx
  * -----------------------------------------------------------------------
- * Carrito de compras mantenido en memoria. Los datos del producto (nombre,
- * precio con descuento, stock) se obtienen SIEMPRE del catálogo actual, así el
+ * El carrito persiste solo IDs y cantidades en localStorage. Los datos del
+ * producto (nombre, precio con descuento, stock) se obtienen del catálogo actual, así el
  * carrito nunca queda desactualizado si un administrador cambia un precio.
  * Reglas de EP1 conservadas: no duplica productos, no deja superar el stock.
  * -----------------------------------------------------------------------
  */
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ItemCarrito, LineaCarrito, Resultado } from "../types";
+import { guardarCarrito, leerCarrito } from "../utils/carritoStorage";
 import { precioFinal } from "../utils/formato";
 import { useDatos } from "./DatosContext";
 
@@ -27,7 +28,11 @@ const CarritoContext = createContext<CarritoValor | null>(null);
 
 export function CarritoProvider({ children }: { children: ReactNode }) {
   const { productos } = useDatos();
-  const [items, setItems] = useState<ItemCarrito[]>([]);
+  const [items, setItems] = useState<ItemCarrito[]>(leerCarrito);
+
+  useEffect(() => {
+    guardarCarrito(items);
+  }, [items]);
 
   // Une cada ítem con su producto actual (si el producto fue eliminado, el ítem se descarta).
   const lineas = useMemo<LineaCarrito[]>(

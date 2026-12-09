@@ -15,7 +15,7 @@ URLs locales:
 
 - Frontend: `http://localhost:5173`
 - Backend: `http://localhost:8080`
-- API REST: `http://localhost:8080/api`
+- API REST: `http://localhost:8080/api/v1`
 - Swagger: `http://localhost:8080/swagger-ui/index.html`
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - MariaDB/MySQL XAMPP: puerto `3306`, base `vetsanmarcos`
@@ -33,7 +33,7 @@ Archivo principal de productos:
 Ejemplo:
 
 - `@RestController`: convierte respuestas Java/objetos a JSON.
-- `@RequestMapping("/api/productos")`: define la ruta base.
+- `@RequestMapping("/api/v1/productos")`: define la ruta base.
 - `@GetMapping`, `@PostMapping`, `@PutMapping`, `@PatchMapping` y `@DeleteMapping`: definen operaciones REST.
 - `@PreAuthorize`: permite o rechaza segun rol.
 - `ResponseEntity`: permite devolver estado HTTP como 200, 201, 204, 403 o 404.
@@ -42,8 +42,9 @@ Ejemplo:
 
 El Service contiene la logica de negocio que no corresponde entregar al Controller.
 
-Archivo principal:
+Archivos principales:
 
+- `VetSanMarcos_BACKEND/src/main/java/com/vetsanmarcos/service/ProductoService.java`
 - `VetSanMarcos_BACKEND/src/main/java/com/vetsanmarcos/service/BoletaService.java`
 
 Responsabilidades demostrables:
@@ -97,7 +98,7 @@ Validaciones visibles:
 
 Ejemplo de flujo:
 
-`React -> ProductoRequest/JSON -> @Valid -> Controller -> Repository/MySQL`
+`React -> ProductoRequest/JSON -> @Valid -> Controller -> ProductoService -> Repository -> MariaDB/MySQL`
 
 ## 2. Swagger/OpenAPI
 
@@ -121,7 +122,7 @@ Los textos visibles de los endpoints estan en los controllers:
 
 Para probar:
 
-1. Ejecutar el login en `POST /api/auth/login`.
+1. Ejecutar el login en `POST /api/v1/auth/login`.
 2. Copiar `accessToken`.
 3. Pulsar Authorize en Swagger.
 4. Escribir `Bearer <accessToken>`.
@@ -143,7 +144,7 @@ server.port=8081
 Luego se deben cambiar las conexiones del frontend:
 
 - `VetSanMarcos/src/config.ts`
-- `VITE_API_URL=http://localhost:8081/api` en el archivo `.env`
+- `VITE_API_URL=http://localhost:8081/api/v1` en el archivo `.env`
 
 Tambien debe coincidir CORS:
 
@@ -154,7 +155,7 @@ El puerto del backend no define por si solo los datos del catalogo. El catalogo 
 - Ruta frontend `/productos`.
 - Llamada Axios `GET /productos`.
 - Controller `ProductoController`.
-- Repository `ProductoRepository.buscar(...)`.
+- `ProductoService` y `ProductoRepository.buscar(...)`.
 - Tabla MySQL `productos`.
 
 Si cambias solo el puerto, actualiza frontend, CORS y URLs del navegador. Si cambias el puerto sin reiniciar el backend o sin crear la base, el catalogo no aparecera.
@@ -164,18 +165,18 @@ Si cambias solo el puerto, actualiza frontend, CORS y URLs del navegador. Si cam
 Definicion base:
 
 - `ProductoController.java`
-- `@RequestMapping("/api/productos")`
+- `@RequestMapping("/api/v1/productos")`
 
 Operaciones:
 
 | Metodo | URL | Permiso | Funcion |
 |---|---|---|---|
-| GET | `/api/productos` | Publico | Listar paginado |
-| GET | `/api/productos/{id}` | Publico | Consultar detalle |
-| POST | `/api/productos` | ADMIN | Crear |
-| PUT | `/api/productos/{id}` | ADMIN | Actualizar |
-| PATCH | `/api/productos/{id}/stock` | ADMIN o VENDEDOR | Cambiar stock |
-| DELETE | `/api/productos/{id}` | ADMIN | Desactivar producto |
+| GET | `/api/v1/productos` | Publico | Listar paginado |
+| GET | `/api/v1/productos/{id}` | Publico | Consultar detalle |
+| POST | `/api/v1/productos` | ADMIN | Crear |
+| PUT | `/api/v1/productos/{id}` | ADMIN | Actualizar |
+| PATCH | `/api/v1/productos/{id}/stock` | ADMIN o VENDEDOR | Cambiar stock |
+| DELETE | `/api/v1/productos/{id}` | ADMIN | Desactivar producto |
 
 Filtros disponibles en GET:
 
@@ -188,10 +189,10 @@ Filtros disponibles en GET:
 Ejemplo:
 
 ```text
-http://localhost:8080/api/productos?page=0&size=12
-http://localhost:8080/api/productos/1
-http://localhost:8080/api/productos?busqueda=perro
-http://localhost:8080/api/productos?precioMax=20000
+http://localhost:8080/api/v1/productos?page=0&size=12
+http://localhost:8080/api/v1/productos/1
+http://localhost:8080/api/v1/productos?busqueda=perro
+http://localhost:8080/api/v1/productos?precioMax=20000
 ```
 
 Al cambiar la URL en el navegador:
@@ -275,10 +276,11 @@ Access token:
 
 - Se guarda en `localStorage` con la clave `vetsanmarcos:accessToken`.
 - La variable `accessToken` de `VetSanMarcos/src/api/cliente.ts` lo carga al iniciar.
-- Se elimina al cerrar sesion; ante una respuesta 401 se intenta renovar con el refresh token.
+- Se elimina al cerrar sesion o cuando la renovacion ya no es valida.
 
-La sesion se restaura al recargar validando el access token existente; si ya expiro,
-se solicita uno nuevo con el refresh token.
+La sesion se restaura al recargar con `GET /api/v1/auth/me`. Si el access token expiro,
+el cliente intenta renovarlo una vez con `POST /api/v1/auth/refresh` y la cookie HttpOnly.
+Las solicitudes simultaneas comparten una sola renovacion.
 
 Refresh token:
 
@@ -286,7 +288,7 @@ Refresh token:
 - Se guarda como hash SHA-256, no como texto plano.
 - Frontend: cookie HttpOnly llamada `refreshToken`.
 - Configuracion en `AuthController.crearSesion(...)`.
-- Politicas: `HttpOnly`, `SameSite=Strict` y `path=/api/auth`.
+- Politicas: `HttpOnly`, `SameSite=Strict` y `path=/api/v1/auth`.
 
 El frontend mantiene el usuario autenticado en:
 
@@ -324,7 +326,7 @@ Configurado en `SecurityConfig.java`:
 
 - Permite `http://localhost:5173`.
 - Permite los metodos GET, POST, PUT, PATCH y DELETE.
-- Permite credenciales para la cookie HttpOnly.
+- La autenticacion del frontend usa el encabezado Bearer.
 
 ## 9. Errores y respuestas HTTP
 
@@ -350,8 +352,9 @@ El frontend convierte errores en:
 
 Configuracion Axios:
 
-- `VetSanMarcos/src/config.ts`: URL base `http://localhost:8080/api`.
-- `VetSanMarcos/src/api/cliente.ts`: crea Axios, agrega JWT y renueva sesion.
+- `VetSanMarcos/src/config.ts`: URL base `http://localhost:8080/api/v1`.
+- `VetSanMarcos/src/api/cliente.ts`: crea Axios y agrega el JWT guardado en `localStorage`.
+- El cliente envia credenciales para que el navegador adjunte la cookie HttpOnly de refresh.
 - `VetSanMarcos/src/api/catalogo.ts`: obtiene y modifica productos/categorias.
 - `VetSanMarcos/src/api/ordenes.ts`: crea y consulta boletas.
 
@@ -364,6 +367,7 @@ Productos.tsx
   -> http.get("/productos")
   -> Axios + API_URL
   -> ProductoController.listar()
+  -> ProductoService.listar()
   -> ProductoRepository.buscar()
   -> tabla MySQL productos
 ```
@@ -373,7 +377,7 @@ Compra:
 ```text
 Checkout.tsx
   -> ordenesApi.crear()
-  -> POST /api/boletas
+  -> POST /api/v1/compras
   -> JWT + usuario autenticado
   -> BoletaController.crear()
   -> BoletaService.crear()
@@ -385,6 +389,7 @@ Checkout.tsx
 ```
 
 El frontend envia el ID y la cantidad. No envia el precio final como dato confiable. El backend obtiene el precio de la entidad `Producto` en MySQL y calcula el total.
+El carrito persiste en `localStorage` unicamente IDs de productos y cantidades; los precios y demas datos de negocio se vuelven a consultar al backend.
 
 ## 11. Configuracion MariaDB/MySQL XAMPP
 
@@ -479,7 +484,7 @@ Cambio `server.port` y despues actualizo `VITE_API_URL`, CORS y cualquier URL do
 
 ### ¿Donde estan los endpoints de productos?
 
-En `ProductoController.java`; la ruta base es `/api/productos`.
+En `ProductoController.java`; la ruta base es `/api/v1/productos`.
 
 ### ¿Donde estan los roles?
 
